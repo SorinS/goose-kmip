@@ -31,20 +31,20 @@
 import std;
 import os;
 import kmip from "..";
-import entropy from "SorinS/entropygoose@v0.7.0";
-import net from "SorinS/netgoose@v0.7.0";
-import bignum from "SorinS/bigmongoose@v0.7.0";
-import asn1 from "SorinS/asn1goose@v0.7.0";
-import x509 from "SorinS/x509goose@v0.7.0";
-import xml from "SorinS/xmlgoose@v0.7.0";
-import tls from "SorinS/tlsgoose@v0.7.0";
-import ntlm from "SorinS/ntlmgoose@v0.7.0";
-import http from "SorinS/httpgoose@v0.7.0";
+import entropy from "SorinS/entropygoose@v0.9.1";
+import net from "SorinS/netgoose@v0.9.1";
+import bignum from "SorinS/bigmongoose@v0.9.1";
+import asn1 from "SorinS/asn1goose@v0.9.1";
+import x509 from "SorinS/x509goose@v0.9.1";
+import xml from "SorinS/xmlgoose@v0.9.1";
+import tls from "SorinS/tlsgoose@v0.9.1";
+import ntlm from "SorinS/ntlmgoose@v0.9.1";
+import http from "SorinS/httpgoose@v0.9.1";
 import kmip.tables;
 import kmip.messages;
 import kmip.text;
-import kmip.xml;
-import kmip.json;
+import kmip.xml_encoding;
+import kmip.json_encoding;
 import kmip.server;
 
 // --- Placeholders -----------------------------------------------------------------
@@ -129,6 +129,12 @@ fn substitute(out: u8[>..]&, typ: const u8[:], v: const u8[:], b: const Binds&, 
     }
     let bv, ok = bound(b, v);
     if ok { out.append(bv); return; }
+    // Some files bind $NAME_0 and then send $NAME.
+    var first: u8[>..] = [];
+    first.append(v);
+    first.append("_0");
+    let fv, fok = bound(b, first);
+    if fok { out.append(fv); return; }
     // Not bound yet: a Text String keeps its name (an identifier no object
     // has); a Byte String gets a byte.
     if typ == "ByteString" { out.append("00"); } else { out.append(v); }

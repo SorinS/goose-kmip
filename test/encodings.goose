@@ -1,21 +1,21 @@
-// KMIP's XML and JSON encodings (kmip.xml, kmip.json, kmip.text): the
+// KMIP's XML and JSON encodings (kmip.xml_encoding, kmip.json_encoding, kmip.text): the
 // forms of KMIP Profiles 2.1 §5.4 and §5.5, each type's, read and written;
 // what is refused; and PyKMIP's 245 TTLV encodings (test/vectors) each
 // written as XML and as JSON and read back to the same bytes.
 
 import std;
 import kmip from "..";
-import entropy from "SorinS/entropygoose@v0.7.0";
-import net from "SorinS/netgoose@v0.7.0";
-import bignum from "SorinS/bigmongoose@v0.7.0";
-import asn1 from "SorinS/asn1goose@v0.7.0";
-import x509 from "SorinS/x509goose@v0.7.0";
-import xml from "SorinS/xmlgoose@v0.7.0";
-import tls from "SorinS/tlsgoose@v0.7.0";
-import ntlm from "SorinS/ntlmgoose@v0.7.0";
-import http from "SorinS/httpgoose@v0.7.0";
-import kmip.xml;
-import kmip.json;
+import entropy from "SorinS/entropygoose@v0.9.1";
+import net from "SorinS/netgoose@v0.9.1";
+import bignum from "SorinS/bigmongoose@v0.9.1";
+import asn1 from "SorinS/asn1goose@v0.9.1";
+import x509 from "SorinS/x509goose@v0.9.1";
+import xml from "SorinS/xmlgoose@v0.9.1";
+import tls from "SorinS/tlsgoose@v0.9.1";
+import ntlm from "SorinS/ntlmgoose@v0.9.1";
+import http from "SorinS/httpgoose@v0.9.1";
+import kmip.xml_encoding;
+import kmip.json_encoding;
 import kmip.text;
 
 let VECTORS = embed_file("vectors/pykmip.txt");

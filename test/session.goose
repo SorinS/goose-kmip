@@ -8,17 +8,19 @@
 
 import std;
 import kmip from "..";
-import entropy from "SorinS/entropygoose@v0.7.0";
-import net from "SorinS/netgoose@v0.7.0";
-import bignum from "SorinS/bigmongoose@v0.7.0";
-import asn1 from "SorinS/asn1goose@v0.7.0";
-import x509 from "SorinS/x509goose@v0.7.0";
-import xml from "SorinS/xmlgoose@v0.7.0";
-import tls from "SorinS/tlsgoose@v0.7.0";
-import ntlm from "SorinS/ntlmgoose@v0.7.0";
-import http from "SorinS/httpgoose@v0.7.0";
+import entropy from "SorinS/entropygoose@v0.9.1";
+import net from "SorinS/netgoose@v0.9.1";
+import bignum from "SorinS/bigmongoose@v0.9.1";
+import asn1 from "SorinS/asn1goose@v0.9.1";
+import x509 from "SorinS/x509goose@v0.9.1";
+import xml from "SorinS/xmlgoose@v0.9.1";
+import tls from "SorinS/tlsgoose@v0.9.1";
+import ntlm from "SorinS/ntlmgoose@v0.9.1";
+import http from "SorinS/httpgoose@v0.9.1";
 import kmip.client;
 import kmip.client_session;
+import kmip.client_ops;
+import kmip.client_pki;
 import kmip.local;
 import kmip.server;
 import kmip.server_session;
@@ -199,6 +201,39 @@ fn tickets() {
     check("rights: not another key", e12 == kmip::ERR_FAILED && c.last_reason == kmip::reason_for(kmip::REASON_NOT_AUTHORISED, c.version));
     let t3, e13 = kmip::login(c, 0, 0);
     check("a delegated ticket logs in no one", e13 == kmip::ERR_FAILED);
+    // Rights on an Object Group, and a ticket that delegates within its own.
+    c.cred = kmip::no_credential();
+    var ga = kmip::attrs();
+    kmip::attr_enum(ga, kmip::TAG_CRYPTOGRAPHIC_ALGORITHM, kmip::ALG_AES);
+    kmip::attr_int(ga, kmip::TAG_CRYPTOGRAPHIC_LENGTH, 128);
+    kmip::attr_text(ga, kmip::TAG_OBJECT_GROUP, "group one");
+    let gk, egk = kmip::create(c, kmip::OBJ_SYMMETRIC_KEY, ga);
+    var groups: u8[..64][>..] = [];
+    var g1: u8[..64] = [];
+    g1.append("group one");
+    groups.push(g1);
+    var gr = kmip::rights();
+    kmip::add_right_groups(gr, ops2, groups);
+    let ops3: u32[2] = [kmip::OP_DELEGATED_LOGIN, kmip::OP_QUERY];
+    kmip::add_right(gr, ops3, noobj);
+    let gt, ege = kmip::delegated_login(c, 0, 3600, gr);
+    c.cred = kmip::ticket_credential(kmip::TICKET_LOGIN, gt);
+    let ga1, eg1 = kmip::get_attributes(c, gk, []);
+    let ga2, eg2 = kmip::get_attributes(c, u1, []);
+    check("rights on an Object Group: its key", egk == kmip::OK && ege == kmip::OK && eg1 == kmip::OK);
+    check("rights on an Object Group: not another", eg2 == kmip::ERR_FAILED && c.last_reason == kmip::reason_for(kmip::REASON_NOT_AUTHORISED, c.version));
+    var narrower = kmip::rights();
+    kmip::add_right(narrower, ops1, noobj);
+    let nt, ent = kmip::delegated_login(c, 0, 3600, narrower);
+    check("a delegated ticket delegates within its Rights", ent == kmip::OK && nt.len == 16);
+    var wider = kmip::rights();
+    let ops4: u32[1] = [kmip::OP_GET];
+    kmip::add_right(wider, ops4, noobj);
+    let wt, ewt = kmip::delegated_login(c, 0, 3600, wider);
+    check("and not beyond them", ewt == kmip::ERR_FAILED && c.last_reason == kmip::reason_for(kmip::REASON_NOT_AUTHORISED, c.version));
+    c.cred = kmip::ticket_credential(kmip::TICKET_LOGIN, dt);
+    let dt2, edt2 = kmip::delegated_login(c, 0, 3600, narrower);
+    check("one whose Rights do not allow it delegates nothing", edt2 == kmip::ERR_FAILED);
     // Users and passwords.
     var d = kmip::local("");
     d.version = kmip::V2_0;
@@ -213,6 +248,67 @@ fn tickets() {
     d.srv.require_auth = true;
     let r16, e16 = kmip::query(d, q);
     check("none, when one is required", e16 == kmip::ERR_FAILED && d.last_reason == kmip::REASON_AUTHENTICATION_NOT_SUCCESSFUL);
+}
+
+fn statuses(resp: const u8[:]) -> u32[>..] {
+    var out: u32[>..] = [];
+    var doc: kmip::Node[>..] = [];
+    let r, e = kmip::decode(resp, kmip::Options { .. }, doc);
+    let m, pe = kmip::parse_response(resp, doc, r);
+    for it in m.items { out.push(it.status); out.push(it.reason); }
+    return out;
+}
+
+fn ec_pair(c: kmip::Local&) -> u8[>..] {
+    var common = kmip::attrs();
+    kmip::attr_enum(common, kmip::TAG_CRYPTOGRAPHIC_ALGORITHM, kmip::ALG_EC);
+    kmip::attr_curve(common, kmip::CURVE_P_256);
+    var pa = kmip::attrs();
+    kmip::attr_usage(pa, kmip::USAGE_SIGN);
+    var pb = kmip::attrs();
+    kmip::attr_usage(pb, kmip::USAGE_VERIFY);
+    let pv, pu, e = kmip::create_key_pair(c, common, pa, pb);
+    return pv;
+}
+
+// A delegated ticket's Rights are checked against every object an item
+// names: Rights for Export and Re-key Key Pair on key A allow Re-key Key
+// Pair on A (named as the Private Key Unique Identifier), and not on X,
+// alone or after an Export of A that sets the ID Placeholder to A.
+fn delegated_batch() {
+    var c = kmip::local("alice");
+    c.version = kmip::V2_0;
+    let a = ec_pair(c);
+    let x = ec_pair(c);
+    var rights = kmip::rights();
+    var objs: u8[..64][>..] = [];
+    var xa: u8[..64] = [];
+    xa.append(a);
+    objs.push(xa);
+    let ops: u32[2] = [kmip::OP_EXPORT, kmip::OP_REKEY_KEY_PAIR];
+    kmip::add_right(rights, ops, objs);
+    let t, et = kmip::delegated_login(c, 0, 3600, rights);
+    let cred = kmip::ticket_credential(kmip::TICKET_LOGIN, t);
+    for target in 3 {
+        let batch = target == 1;
+        var req: u8[>..] = [];
+        let m = kmip::begin_request(req, kmip::V2_0, if batch { 2 } else { 1 }, cred);
+        if batch {
+            let i1, p1 = kmip::begin_item(req, kmip::OP_EXPORT, "");
+            kmip::put_text(req, kmip::TAG_UNIQUE_IDENTIFIER, a);
+            kmip::end_item(req, i1, p1);
+        }
+        let i2, p2 = kmip::begin_item(req, kmip::OP_REKEY_KEY_PAIR, "");
+        kmip::put_text(req, kmip::TAG_PRIVATE_KEY_UNIQUE_IDENTIFIER, if target == 2 { a } else { x });
+        kmip::end_item(req, i2, p2);
+        kmip::end(req, m);
+        var out: u8[>..] = [];
+        kmip::handle(c.srv, "alice", req, out);
+        let st = statuses(out);
+        if target == 0 { check("delegated: Re-key Key Pair of another key refused", st.len == 2 && st[0] != 0); }
+        if target == 1 { check("delegated: Export A, then Re-key Key Pair of X, refused", st.len == 4 && st[0] == 0 && st[2] != 0); }
+        if target == 2 { check("delegated: Re-key Key Pair of A, named so, allowed", st.len == 2 && st[0] == 0); }
+    }
 }
 
 fn small_operations() {
@@ -387,6 +483,7 @@ fn server_to_client() {
 }
 
 fn main() {
+    delegated_batch();
     versions();
     asynchronous();
     tickets();

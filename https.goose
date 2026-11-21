@@ -26,8 +26,8 @@ import tables;
 import messages;
 import client;
 import server;
-import xml;
-import json;
+import xml_encoding;
+import json_encoding;
 
 // The message encodings.
 let MSG_TTLV: u8 = 1;

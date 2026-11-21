@@ -208,22 +208,46 @@ fn op_register(s: Server&, owner: const u8[:], v: Version, buf: const u8[:], doc
     apply_defaults(s, t, a);
     let cr = check_constraints(s, t, a);
     if cr.reason != 0 { return cr; }
+    var uid: u8[>..] = [];
+    if o.obj_type == OBJ_PRIVATE_KEY && o.key_format == FMT_PKCS_12 && !o.wrapped {
+        let rp = register_pkcs12(s, owner, v, o, a, uid);
+        if rp.reason != 0 { return rp; }
+        put_text(out, TAG_UNIQUE_IDENTIFIER, uid);
+        return done();
+    }
     var sa = attrs();
     if o.obj_type == OBJ_CERTIFICATE && !cert_attrs(o.material, v, sa) { return fail(REASON_INVALID_FIELD, "the certificate is not read"); }
-    var uid: u8[>..] = [];
     let r = add_object_with(s, owner, o, a, sa, uid);
     if r.reason != 0 { return r; }
     put_text(out, TAG_UNIQUE_IDENTIFIER, uid);
     return done();
 }
 
-// A key that wraps or unwraps another: the owner's, not destroyed, with
-// the usage; its Cryptographic Parameters attribute, when it has one.
+// A key that wraps or unwraps another: the owner's, with the usage; its
+// Cryptographic Parameters attribute, when it has one. A key retired from
+// protecting (Deactivated, Compromised, past its Protect Stop Date) wraps
+// nothing new, and one destroyed, or before its Process Start Date,
+// unwraps nothing. Pre-Active keys are taken, as clients commonly wrap
+// with a key they never activated.
 fn wrapping_key(s: const Server&, owner: const u8[:], uid: const u8[:], usage: u32, k: Object&, own: CryptoParams&,
                 has_own: bool&) -> Outcome {
     let i = find_object(s, owner, uid);
     if i < 0 { return fail(REASON_WRAPPING_OBJECT_NOT_FOUND, "no such wrapping key"); }
     let a = attrs_of(s.objects[i]);
+    let st = s.objects[i].state;
+    let now = now_of(s);
+    if st == STATE_DESTROYED || st == STATE_DESTROYED_COMPROMISED {
+        return fail(REASON_WRONG_KEY_LIFECYCLE_STATE, "the wrapping key is destroyed");
+    }
+    if (usage & USAGE_WRAP_KEY) != 0 {
+        let stop, sok = get_datetime(a, TAG_PROTECT_STOP_DATE);
+        if st == STATE_DEACTIVATED || st == STATE_COMPROMISED || (sok && stop <= now) {
+            return fail(REASON_WRONG_KEY_LIFECYCLE_STATE, "the wrapping key no longer protects");
+        }
+    } else {
+        let start, pok = get_datetime(a, TAG_PROCESS_START_DATE);
+        if pok && start > now { return fail(REASON_WRONG_KEY_LIFECYCLE_STATE, "the unwrapping key is before its Process Start Date"); }
+    }
     let m, mok = get_int(a, TAG_CRYPTOGRAPHIC_USAGE_MASK);
     if !mok || ((m as! u32) & usage) == 0 { return fail(REASON_INCOMPATIBLE_CRYPTOGRAPHIC_USAGE_MASK, "the wrapping key's usage mask does not allow it"); }
     var ok = false;
@@ -316,7 +340,11 @@ fn op_get(s: const Server&, owner: const u8[:], v: Version, buf: const u8[:], do
         if r.reason != 0 { return r; }
         o = copy(plain);
     }
-    if fok && f != o.key_format {
+    if fok && f == FMT_PKCS_12 && o.obj_type == OBJ_PRIVATE_KEY && o.key_format != FMT_PKCS_12 {
+        let c, r = pkcs12_of(s, owner, o, a);
+        if r.reason != 0 { return r; }
+        o = copy(c);
+    } else if fok && f != o.key_format {
         let c, reason = convert_key(o, f);
         if reason != 0 { return fail(reason, "the key does not go into that format"); }
         o = copy(c);
