@@ -7,7 +7,6 @@ namespace kmip;
 import std;
 import os;
 import binary;
-import entropy;
 import kmip;
 import tables;
 import messages;
@@ -15,16 +14,16 @@ import attributes;
 import objects;
 import server;
 import formats;
-import crypto;
+import kmip_crypto;
 import wrap;
-import bignum;
-import bignum.aes;
-import bignum.modes;
-import bignum.gcm;
-import bignum.hmac;
-import x509;
-import x509.keys;
-import asn1;
+import crypto.bignum;
+import crypto.bignum.aes;
+import crypto.bignum.modes;
+import crypto.bignum.gcm;
+import crypto.bignum.hmac;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.asn1;
 
 // --- Operations -----------------------------------------------------------------
 
@@ -75,7 +74,7 @@ fn op_query(s: const Server&, v: Version, buf: const u8[:], doc: const Node[:], 
 fn new_key_bytes(n: i64) -> u8[>..] {
     var k: u8[>..] = [];
     k.resize(n, 0);
-    entropy::random_bytes(k);
+    assert(::random_bytes(k));
     return k;
 }
 

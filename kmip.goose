@@ -13,7 +13,7 @@
 //   kmip.attributes      attributes, one list rendered for 1.x or 2.x
 //   kmip.objects         managed objects
 //   kmip.formats         key formats, converted
-//   kmip.crypto          the ciphers, MACs, hashes and signatures KMIP names
+//   kmip.kmip_crypto          the ciphers, MACs, hashes and signatures KMIP names
 //   kmip.wrap            wrapped keys
 //   kmip.split           split keys
 //   kmip.text, .xml, .json  the XML and JSON encodings
@@ -45,13 +45,10 @@ namespace kmip;
 import std;
 import binary;
 import tables;
-import net from "SorinS/netgoose@v0.9.5";
-import bignum from "SorinS/bigmongoose@v0.9.5";
-import asn1 from "SorinS/asn1goose@v0.9.5";
-import x509 from "SorinS/x509goose@v0.9.5";
-import xml from "SorinS/xmlgoose@v0.9.5";
-import tls from "SorinS/tlsgoose@v0.9.5";
-import http from "SorinS/httpgoose@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
+import net from "SorinS/netgoose@v0.9.6";
+import xml from "SorinS/xmlgoose@v0.9.6";
+import http from "SorinS/httpgoose@v0.9.6";
 
 // --- Item types -----------------------------------------------------------------
 

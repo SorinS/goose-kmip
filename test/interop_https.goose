@@ -8,18 +8,16 @@
 
 import std;
 import kmip from "..";
-import entropy from "SorinS/entropygoose@v0.9.5";
-import net from "SorinS/netgoose@v0.9.5";
-import bignum from "SorinS/bigmongoose@v0.9.5";
-import asn1 from "SorinS/asn1goose@v0.9.5";
-import x509 from "SorinS/x509goose@v0.9.5";
-import xml from "SorinS/xmlgoose@v0.9.5";
-import tls from "SorinS/tlsgoose@v0.9.5";
-import ntlm from "SorinS/ntlmgoose@v0.9.5";
-import http from "SorinS/httpgoose@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
+import net from "SorinS/netgoose@v0.9.6";
+import xml from "SorinS/xmlgoose@v0.9.6";
+import ntlm from "SorinS/ntlmgoose@v0.9.6";
+import http from "SorinS/httpgoose@v0.9.6";
 import kmip.client;
 import kmip.https;
-import tls.handshake;
+import crypto.tls;
+import crypto.tls.handshake;
+import crypto.asn1;
 import scenario;
 
 fn pem_der(path: const u8[:], label: const u8[:]) -> u8[>..] {

@@ -10,19 +10,16 @@
 
 import std;
 import kmip from "..";
-import entropy from "SorinS/entropygoose@v0.9.5";
-import net from "SorinS/netgoose@v0.9.5";
-import bignum from "SorinS/bigmongoose@v0.9.5";
-import asn1 from "SorinS/asn1goose@v0.9.5";
-import x509 from "SorinS/x509goose@v0.9.5";
-import xml from "SorinS/xmlgoose@v0.9.5";
-import tls from "SorinS/tlsgoose@v0.9.5";
-import ntlm from "SorinS/ntlmgoose@v0.9.5";
-import http from "SorinS/httpgoose@v0.9.5";
+import crypto from "SorinS/goose-crypto@v0.9.6";
+import net from "SorinS/netgoose@v0.9.6";
+import xml from "SorinS/xmlgoose@v0.9.6";
+import ntlm from "SorinS/ntlmgoose@v0.9.6";
+import http from "SorinS/httpgoose@v0.9.6";
 import kmip.client;
 import kmip.local;
 import kmip.messages;
-import bignum.gcm;
+import crypto.bignum;
+import crypto.bignum.gcm;
 
 fn die<C>(c: const C&, what: const u8[:], e: i64) {
     if e != kmip::OK { print(what, ": ", kmip::describe(c, e)); exit(1); }

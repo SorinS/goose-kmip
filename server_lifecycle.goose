@@ -8,7 +8,7 @@
 namespace kmip;
 
 import std;
-import entropy;
+import os;
 import binary;
 import kmip;
 import tables;
@@ -16,18 +16,18 @@ import messages;
 import attributes;
 import objects;
 import formats;
-import crypto;
+import kmip_crypto;
 import wrap;
 import server;
-import bignum;
-import bignum.hmac;
-import bignum.kdf;
-import bignum.cmac;
-import bignum.aes;
-import bignum.ec;
-import x509;
-import x509.keys;
-import asn1;
+import crypto.bignum;
+import crypto.bignum.hmac;
+import crypto.bignum.kdf;
+import crypto.bignum.cmac;
+import crypto.bignum.aes;
+import crypto.bignum.ec;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.asn1;
 
 // --- Replacement keys -----------------------------------------------------------
 
@@ -133,7 +133,7 @@ fn op_rekey(s: Server&, owner: const u8[:], v: Version, buf: const u8[:], doc: c
     move_names(keep, own);
     var k: u8[>..] = [];
     k.resize(o.material.len, 0);
-    entropy::random_bytes(k);
+    assert(::random_bytes(k));
     let nk = symmetric_key(o.alg, k);
     var uid: u8[>..] = [];
     var old_uid: u8[>..] = [];

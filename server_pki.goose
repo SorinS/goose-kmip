@@ -24,13 +24,13 @@ import split;
 import server;
 import server_manage;
 import formats;
-import x509;
-import x509.keys;
-import x509.create;
-import x509.verify;
-import x509.pkcs12;
-import bignum.rsa;
-import asn1;
+import crypto.x509;
+import crypto.x509.keys;
+import crypto.x509.create;
+import crypto.x509.verify;
+import crypto.x509.pkcs12;
+import crypto.bignum.rsa;
+import crypto.asn1;
 
 // --- Certificates' attributes ----------------------------------------------------
 

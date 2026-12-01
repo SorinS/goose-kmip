@@ -10,8 +10,8 @@ import std;
 import kmip;
 import tables;
 import objects;
-import bignum;
-import bignum.shamir;
+import crypto.bignum;
+import crypto.bignum.shamir;
 
 // Writes a Split Key's Structure. False when it is not one.
 fn put_split_key(out: u8[>..]&, o: const Object&) -> bool {

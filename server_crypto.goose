@@ -1,5 +1,5 @@
 // kmip.server_crypto: the server's cryptographic operations: Encrypt and
-// Decrypt (kmip.crypto's ciphers with symmetric keys, RSA with key pairs),
+// Decrypt (kmip.kmip_crypto's ciphers with symmetric keys, RSA with key pairs),
 // Sign and Signature Verify (on data or its digest), MAC and MAC Verify
 // (HMAC, CMAC), Hash, RNG Retrieve and RNG Seed. Each but the RNGs can be
 // done in parts (1.3): an Init Indicator opens a stream that a
@@ -8,18 +8,18 @@
 namespace kmip;
 
 import std;
-import entropy;
+import os;
 import kmip;
 import tables;
 import messages;
 import attributes;
 import objects;
 import formats;
-import crypto;
+import kmip_crypto;
 import server;
-import bignum;
-import bignum.hmac;
-import bignum.ct;
+import crypto.bignum;
+import crypto.bignum.hmac;
+import crypto.bignum.ct;
 
 // The object to use for an operation: there, Active, with the usage.
 fn usable(s: const Server&, owner: const u8[:], uid: const u8[:], usage: u32, i: i64&) -> Outcome {
@@ -107,7 +107,7 @@ fn open_stream(s: Server&, owner: const u8[:], op: u32, uid: const u8[:], cp: co
         if s.streams[k].corr.len == 0 {
             s.streams[k] = empty_stream();
             s.streams[k].corr.resize(16, 0);
-            entropy::random_bytes(s.streams[k].corr);
+            assert(::random_bytes(s.streams[k].corr));
             s.streams[k].op = op;
             s.streams[k].owner.append(owner[..::min(owner.len, 128)]);
             s.streams[k].uid.append(uid[..::min(uid.len, 64)]);
@@ -217,7 +217,7 @@ fn op_crypt(s: Server&, owner: const u8[:], buf: const u8[:], doc: const Node[:]
             if need > 0 {
                 if !enc { close_stream(s, k); return fail(REASON_INVALID_MESSAGE, "no IV"); }
                 s.streams[k].iv.resize(need, 0);
-                entropy::random_bytes(s.streams[k].iv);
+                assert(::random_bytes(s.streams[k].iv));
                 made.append(s.streams[k].iv);
             }
         }
@@ -498,7 +498,7 @@ fn op_rng(buf: const u8[:], doc: const Node[:], p: i64, out: u8[>..]&) -> Outcom
     if !ok || n <= 0 || n > 1048576 { return fail(REASON_INVALID_FIELD, "a Data Length of 1 to 1048576"); }
     var r: u8[>..] = [];
     r.resize(n as i64, 0);
-    entropy::random_bytes(r);
+    assert(::random_bytes(r));
     put_bytes(out, TAG_DATA, r);
     return done();
 }

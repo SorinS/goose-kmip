@@ -16,8 +16,8 @@ namespace kmip;
 
 import std;
 import net;
-import tls;
-import tls.handshake;
+import crypto.tls;
+import crypto.tls.handshake;
 import http;
 import http.h1;
 import http.conn1;

@@ -11,10 +11,10 @@ namespace scenario;
 import std;
 import kmip;
 import kmip.client;
-import bignum;
-import bignum.aes;
-import bignum.modes;
-import bignum.hmac;
+import crypto.bignum;
+import crypto.bignum.aes;
+import crypto.bignum.modes;
+import crypto.bignum.hmac;
 
 var failures = 0;
 var checks = 0;
