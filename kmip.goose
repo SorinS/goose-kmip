@@ -46,9 +46,9 @@ import std;
 import binary;
 import tables;
 import crypto from "SorinS/goose-crypto@v0.9.8";
-import net from "SorinS/netgoose@v0.9.6";
-import xml from "SorinS/xmlgoose@v0.9.6";
-import http from "SorinS/httpgoose@v0.9.6";
+import net from "SorinS/netgoose@v0.9.8";
+import xml from "SorinS/xmlgoose@v0.9.8";
+import http from "SorinS/httpgoose@v0.9.8";
 
 // --- Item types -----------------------------------------------------------------
 
